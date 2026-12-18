@@ -1,0 +1,8 @@
+.DS_Store
+.dev.vars
+
+.dev.vars
+.wrangler
+node_modules
+audio/
+dist/

@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="sunshine">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Name</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,400;1,800&family=Cormorant+Garamond:ital,wght@0,400;1,600&family=Fraunces:wght@400;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<button id="enter"><div><span>Come on in</span><small>click to start the music</small></div></button>
+
+<button id="mute" type="button" aria-pressed="false" aria-label="Mute music">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>
+    <path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+    <path class="off" d="M16 9l6 6M22 9l-6 6"/>
+  </svg>
+</button>
+
+<!-- To add a tab: add a button here with data-tab="name", and a <section id="tab-name" class="panel" role="tabpanel" hidden> below -->
+<nav id="tabs" role="tablist" aria-label="Pages">
+  <button role="tab" data-tab="about">About</button>
+  <button role="tab" data-tab="photos">Photos</button>
+  <button role="tab" data-tab="games" id="gamesbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="gmenu">Games <span aria-hidden="true">▾</span></button>
+  <button role="tab" data-tab="contact">Contact</button>
+</nav>
+
+<main>
+  <h1>Your Name</h1>
+
+  <section id="tab-about" class="panel" role="tabpanel">
+  <p>Write a short intro here: who you are, what you make, what you're into right now.</p>
+
+  <h2>About</h2>
+  <p>Replace this with a few sentences about yourself.</p>
+
+  <h2>Projects</h2>
+  <a class="card" href="#">Project one: a line about it</a>
+  <a class="card" href="#">Project two: a line about it</a>
+
+  </section>
+
+  <section id="tab-photos" class="panel" role="tabpanel" aria-label="Photos" hidden></section>
+
+  <section id="tab-games" class="panel" role="tabpanel" hidden>
+    <h2>Playing</h2>
+    <div id="gnow"></div>
+    <h2>Recently played</h2>
+    <div id="grecent" class="ggrid"></div>
+    <p id="gstatus">Loading…</p>
+  </section>
+
+  <section id="tab-reviews" class="panel" role="tabpanel" hidden>
+    <h2>Reviews</h2>
+    <p>Games I picked, and what I thought of them.</p>
+    <div id="reviews" class="rlist"></div>
+  </section>
+
+  <section id="tab-contact" class="panel" role="tabpanel" hidden>
+    <h2>Contact</h2>
+    <p>Email is the best way to reach me. Say hi, ask about a project, or just tell me what you're playing.</p>
+    <a id="email" class="card" href="mailto:you@example.com">you@example.com</a>
+    <p><button id="copymail" class="btn" type="button">Copy email</button></p>
+
+    <h2>Elsewhere</h2>
+    <a class="card" href="https://steamcommunity.com/id/TropicalCloudZ/">Steam</a>
+    <a class="card" href="#">Instagram</a>
+  </section>
+
+  <blockquote class="quote">Show someone kindness every day, but don’t forget you’re someone also</blockquote>
+</main>
+
+<div id="board" hidden aria-label="Photo board">
+  <div id="canvas"></div>
+  <p id="boardhint">Drag the photos anywhere you like. Tap one to open it bigger.</p>
+</div>
+<div id="carousel" hidden tabindex="0" role="region" aria-label="Photo carousel, swipe sideways"></div>
+
+<div id="gmenu" role="menu" aria-label="Games" hidden>
+  <a role="menuitem" href="#games">Playing</a>
+  <a role="menuitem" href="reviews/review.html">Reviews</a>
+</div>
+
+<a id="nowpill" href="#games" hidden><span class="dot"></span><span id="pilltxt"></span></a>
+
+<div id="bar" role="group" aria-label="Theme and music">
+  <button data-t="sunshine">Sunshine</button>
+  <button data-t="obscur">Petals</button>
+  <button data-t="frost">Frost</button>
+  <button id="shuffle" aria-pressed="false">Random on reload</button>
+</div>
+
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+  <button id="lbclose" type="button" aria-label="Close photo viewer">✕</button>
+  <button id="lbprev" type="button" aria-label="Previous photo">‹</button>
+  <figure><img id="lbimg" alt=""><figcaption id="lbcap"></figcaption></figure>
+  <button id="lbnext" type="button" aria-label="Next photo">›</button>
+</div>
+
+<audio id="music" loop preload="auto"></audio>
+
+<script>
+/* ---------- CONFIG: put your audio files in an /audio folder ---------- */
+const THEMES = {
+  sunshine: { audio: 'audio/Your-Affection.mp3', fx: 'flowers', colors: ['#fff','#ffffff','#e4572e','#fff6bf'] },
+  obscur:   { audio: 'audio/Lumiere.mp3',        fx: 'petals',  colors: ['#d4482b','#e8603a','#9c1f1a','#f3e9dc','#ffffff'] },
+  frost:    { audio: 'audio/Corner-memories.mp3',      fx: 'snow',    colors: ['#ffffff','#dff0ff','#bfe0ff'] }
+};
+const KEYS = Object.keys(THEMES);
+const REVIEWS_SONG = 'audio/reviews.mp3';   // song for the Reviews page. Use '' to keep the theme song there
+
+/* ---------- STORAGE (safe) ---------- */
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+};
+
+/* ---------- PARTICLES ---------- */
+const cv = document.getElementById('fx'), ctx = cv.getContext('2d');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W, H, parts = [], mode = 'flowers', colors = [];
+function resize(){ W = cv.width = innerWidth; H = cv.height = innerHeight; }
+addEventListener('resize', resize); resize();
+
+function spawn(initial){
+  const size = mode==='snow' ? 2+Math.random()*4 : 9+Math.random()*16;
+  const p = {
+    x: Math.random()*W, y: initial ? Math.random()*H : -30,
+    s: size, vx: 0, vy: (mode==='snow' ? .6 : .8)+Math.random()*1.2,
+    sway: Math.random()*Math.PI*2, swayAmp: .4+Math.random()*.9,
+    rot: Math.random()*6.28, vr: (Math.random()-.5)*.03, flip: Math.random()*6.28,
+    c: colors[Math.floor(Math.random()*colors.length)]
+  };
+  if(mode==='petals'){
+    // gommage: petals blown across the screen on a warm wind, some rising, some falling
+    p.s = 7+Math.random()*13;
+    p.vx = (Math.random()-.5)*.4;
+    p.vy = .9+Math.random()*1.6;
+    p.swayAmp = .5+Math.random()*1;
+    p.vr = (Math.random()-.5)*.05;
+    if(!initial){ p.y = -40; }
+  }
+  return p;
+}
+function setFx(t){
+  mode = THEMES[t].fx; colors = THEMES[t].colors;
+  const n = reduce ? 15 : (mode==='snow' ? 120 : 45);
+  parts = Array.from({length:n}, () => spawn(true));
+}
+function draw(p){
+  ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c;
+  if(mode==='snow'){ ctx.globalAlpha=.85; ctx.beginPath(); ctx.arc(0,0,p.s,0,6.28); ctx.fill(); }
+  else if(mode==='petals'){ ctx.globalAlpha=.92; ctx.scale(Math.max(.25,Math.abs(Math.cos(p.flip))),1); ctx.beginPath();
+    ctx.moveTo(0,-p.s); ctx.quadraticCurveTo(p.s*.9,-p.s*.2,0,p.s); ctx.quadraticCurveTo(-p.s*.9,-p.s*.2,0,-p.s); ctx.fill(); }
+  else { /* flower: five petals and a centre */
+    for(let i=0;i<5;i++){ ctx.rotate(6.28/5); ctx.beginPath(); ctx.ellipse(0,-p.s*.55,p.s*.38,p.s*.55,0,0,6.28); ctx.fill(); }
+    ctx.fillStyle='#e4572e'; ctx.beginPath(); ctx.arc(0,0,p.s*.22,0,6.28); ctx.fill(); }
+  ctx.restore();
+}
+function tick(){
+  ctx.clearRect(0,0,W,H);
+  for(const p of parts){
+    if(!reduce){ p.y += p.vy; p.sway += .02; p.x += p.vx + Math.sin(p.sway)*p.swayAmp; p.rot += p.vr; p.flip += .03; }
+    if(p.y > H+40 || p.y < -80 || p.x > W+60 || p.x < -60) Object.assign(p, spawn(false));
+    draw(p);
+  }
+  requestAnimationFrame(tick);
+}
+tick();
+
+/* ---------- THEME + MUSIC ---------- */
+const audio = document.getElementById('music');
+const root = document.documentElement;
+const shuffle = document.getElementById('shuffle');
+const mute = document.getElementById('mute');
+let current, started = false;
+
+let activeTab = '', reviewsSongBroken = false;
+function trackFor(){
+  return (activeTab === 'reviews' && REVIEWS_SONG && !reviewsSongBroken) ? REVIEWS_SONG : THEMES[current].audio;
+}
+function setTrack(){
+  const want = trackFor();
+  if(audio.getAttribute('src') !== want){ audio.src = want; if(started) audio.play().catch(()=>{}); }
+}
+// If the reviews song file is missing, fall back to the theme song instead of going silent
+audio.addEventListener('error', () => {
+  if(audio.getAttribute('src') === REVIEWS_SONG){ reviewsSongBroken = true; setTrack(); }
+});
+
+function apply(t, save){
+  current = t; root.dataset.theme = t; setFx(t);
+  document.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t===t));
+  setTrack();
+  if(save) store.set('theme', t);
+}
+
+// Decide the starting theme
+const shuffleOn = store.get('shuffle') !== 'off';          // random on reload is the default
+shuffle.setAttribute('aria-pressed', shuffleOn);
+const saved = store.get('theme');
+const start = shuffleOn || !KEYS.includes(saved) ? KEYS[Math.floor(Math.random()*KEYS.length)] : saved;
+apply(start, false);
+
+document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => apply(b.dataset.t, true));
+shuffle.onclick = () => {
+  const on = shuffle.getAttribute('aria-pressed') !== 'true';
+  shuffle.setAttribute('aria-pressed', on); store.set('shuffle', on ? 'on' : 'off');
+  if(!on) store.set('theme', current);                    // keep the theme they're looking at
+};
+mute.onclick = () => {
+  audio.muted = !audio.muted;
+  mute.setAttribute('aria-pressed', audio.muted);
+  mute.setAttribute('aria-label', audio.muted ? 'Unmute music' : 'Mute music');
+};
+/* ---------- PHOTO BOARD ---------- */
+// List your 15 photos here, like 'photos/beach.jpg'. For a description and caption use { src: 'photos/beach.jpg', alt: 'Beach at sunset', caption: 'Santa Maria' }.
+// Leave the list empty to see 15 placeholders.
+const PHOTO_FILES = [];
+const ph = n => 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+  '<stop offset="0" stop-color="hsl(' + (n*47%360) + ' 70% 60%)"/><stop offset="1" stop-color="hsl(' + ((n*47+60)%360) + ' 70% 35%)"/></linearGradient></defs>' +
+  '<rect width="100%" height="100%" fill="url(#g)"/><text x="50%" y="50%" fill="#fff" font-size="56" font-family="sans-serif" text-anchor="middle" dominant-baseline="middle">Photo ' + n + '</text></svg>');
+const PHOTOS = (PHOTO_FILES.length ? PHOTO_FILES : Array.from({length: 15}, () => null)).map((f, i) => {
+  if(f && typeof f === 'object') return { src: f.src, alt: f.alt || 'Photo ' + (i+1), caption: f.caption || '' };
+  return { src: f || ph(i+1), alt: 'Photo ' + (i+1), caption: '' };
+});
+
+const board = document.getElementById('board'), lb = document.getElementById('lightbox');
+const lbImg = document.getElementById('lbimg'), lbCap = document.getElementById('lbcap');
+let lbIndex = 0, lbOpener = null, topZ = 1;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+// Each photo sits at a position that is a fraction of the screen, so it still fits if the window changes size
+function place(d, pos){
+  d.style.left = (pos.x * 100) + '%'; d.style.top = (pos.y * 100) + '%';
+  d.style.transform = 'translate(-50%,-50%) rotate(' + pos.rot + 'deg)';
+}
+const canvas = document.getElementById('canvas');
+// The board is a big scrollable canvas, about twice the screen in each direction, so there is room to spread the photos out.
+// The photos start grouped in the top-left screen's worth of it.
+const cols = innerWidth < 1100 ? 4 : 5, rows = Math.ceil(PHOTOS.length / cols);
+PHOTOS.forEach((p, i) => {
+  const pos = {
+    x: (((i % cols) + .5) / cols + (Math.random() - .5) * .05) * .5,
+    y: (.2 + (Math.floor(i / cols) + .5) / rows * .62 + (Math.random() - .5) * .05) * .5,
+    rot: (Math.random() - .5) * 16
+  };
+  const d = el('div', 'pic'); d.tabIndex = 0; d.setAttribute('role', 'button');
+  d.setAttribute('aria-label', 'Photo ' + (i+1) + ': ' + p.alt + '. Drag to move it, or press Enter to open it.');
+  const img = el('img'); img.src = p.src; img.alt = ''; img.draggable = false; img.decoding = 'async';
+  d.append(img); place(d, pos);
+
+  // Dragging: positions are worked out on the whole canvas, so scrolling while dragging keeps working
+  let st = null, lx = 0, ly = 0, raf = 0;
+  const follow = () => {
+    pos.x = clamp((lx + board.scrollLeft - st.gx) / canvas.offsetWidth, .01, .99);
+    pos.y = clamp((ly + board.scrollTop - st.gy) / canvas.offsetHeight, .03, .99);
+    place(d, pos);
+  };
+  const edgeScroll = () => {                                      // near the edge of the screen, the board scrolls by itself
+    if(!st) { raf = 0; return; }
+    if(st.moved){
+      const m = 80, sp = 16;
+      if(lx < m) board.scrollLeft -= sp * (1 - lx / m);
+      else if(lx > innerWidth - m) board.scrollLeft += sp * (1 - (innerWidth - lx) / m);
+      if(ly < m) board.scrollTop -= sp * (1 - ly / m);
+      else if(ly > innerHeight - m) board.scrollTop += sp * (1 - (innerHeight - ly) / m);
+      follow();
+    }
+    raf = requestAnimationFrame(edgeScroll);
+  };
+  d.addEventListener('pointerdown', e => {
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    d.setPointerCapture(e.pointerId); d.style.zIndex = ++topZ; d.classList.add('drag');
+    lx = e.clientX; ly = e.clientY;
+    st = { sx: e.clientX, sy: e.clientY, moved: false,
+           gx: e.clientX + board.scrollLeft - pos.x * canvas.offsetWidth,
+           gy: e.clientY + board.scrollTop - pos.y * canvas.offsetHeight };
+    if(!raf) raf = requestAnimationFrame(edgeScroll);
+  });
+  d.addEventListener('pointermove', e => {
+    if(!st) return;
+    lx = e.clientX; ly = e.clientY;
+    if(Math.hypot(lx - st.sx, ly - st.sy) > 6) st.moved = true;
+    if(st.moved) follow();
+  });
+  const end = e => {
+    if(!st) return;
+    d.classList.remove('drag');
+    if(e.type === 'pointerup' && !st.moved) openPhoto(i, d);      // a tap, not a drag
+    st = null;
+  };
+  d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end);
+  d.addEventListener('keydown', e => {
+    const step = .02, mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openPhoto(i, d); }
+    else if(mv){
+      e.preventDefault();
+      pos.x = clamp(pos.x + mv[0], .01, .99); pos.y = clamp(pos.y + mv[1], .03, .99); place(d, pos);
+      d.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  });
+  canvas.append(d);
+});
+// The little hint at the bottom goes away as soon as a photo is touched
+const boardHint = document.getElementById('boardhint');
+canvas.addEventListener('pointerdown', () => boardHint.remove(), { once: true });
+
+/* Phones: one photo per screen, swipe sideways for the next */
+const carousel = document.getElementById('carousel');
+PHOTOS.forEach((p, i) => {
+  const f = el('figure', 'slide'), img = el('img');
+  img.src = p.src; img.alt = p.alt; img.loading = 'lazy'; img.decoding = 'async';
+  f.append(img, el('figcaption', null, (i + 1) + ' / ' + PHOTOS.length + (p.caption ? ' · ' + p.caption : '') + (i === 0 ? ' · swipe for the next' : '')));
+  carousel.append(f);
+});
+// Narrow screens get the carousel, wider screens get the drag-anywhere board
+const phoneMQ = matchMedia('(max-width: 700px)');
+function updatePhotoLayout(){
+  const on = activeTab === 'photos';
+  board.hidden = !(on && !phoneMQ.matches);
+  carousel.hidden = !(on && phoneMQ.matches);
+  document.body.classList.toggle('photos', on);
+}
+phoneMQ.addEventListener('change', updatePhotoLayout);
+
+/* Photo viewer: tap a photo to open it, swipe or use the arrows for the next one */
+function showPhoto(){ const p = PHOTOS[lbIndex]; lbImg.src = p.src; lbImg.alt = p.alt; lbCap.textContent = p.caption || ''; }
+function openPhoto(i, opener){
+  lbIndex = i; lbOpener = opener; showPhoto(); lb.hidden = false;
+  document.body.style.overflow = 'hidden'; document.getElementById('lbclose').focus();
+}
+function closePhoto(){ lb.hidden = true; document.body.style.overflow = ''; if(lbOpener) lbOpener.focus(); }
+function stepPhoto(d){ lbIndex = (lbIndex + d + PHOTOS.length) % PHOTOS.length; showPhoto(); }
+document.getElementById('lbclose').onclick = closePhoto;
+document.getElementById('lbprev').onclick = () => stepPhoto(-1);
+document.getElementById('lbnext').onclick = () => stepPhoto(1);
+
+let swipeX = null, swipeY = 0, justSwiped = false;
+lb.addEventListener('pointerdown', e => { if(e.target.closest('button')) return; swipeX = e.clientX; swipeY = e.clientY; });
+lb.addEventListener('pointerup', e => {
+  if(swipeX === null) return;
+  const dx = e.clientX - swipeX, dy = e.clientY - swipeY; swipeX = null;
+  if(Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5){
+    stepPhoto(dx < 0 ? 1 : -1);                                  // swipe left for the next photo, right for the previous
+    justSwiped = true; setTimeout(() => justSwiped = false, 80);  // so the end of a swipe does not count as a click
+  }
+});
+lb.addEventListener('pointercancel', () => { swipeX = null; });
+lb.onclick = e => { if(e.target === lb && !justSwiped) closePhoto(); };      // click the dark background to close
+addEventListener('keydown', e => {
+  if(lb.hidden) return;
+  if(e.key === 'Escape') closePhoto();
+  else if(e.key === 'ArrowLeft') stepPhoto(-1);
+  else if(e.key === 'ArrowRight') stepPhoto(1);
+  else if(e.key === 'Tab'){                                    // keep keyboard focus inside the viewer
+    const f = [...lb.querySelectorAll('button')], first = f[0], last = f[f.length-1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  }
+});
+
+/* ---------- CONTACT ---------- */
+const copyBtn = document.getElementById('copymail');
+copyBtn.onclick = async () => {
+  try { await navigator.clipboard.writeText(document.getElementById('email').textContent); copyBtn.textContent = 'Copied!'; }
+  catch(e){ copyBtn.textContent = 'Couldn’t copy'; }
+  setTimeout(() => copyBtn.textContent = 'Copy email', 2000);
+};
+
+/* ---------- TABS ---------- */
+const tabBtns = [...document.querySelectorAll('#tabs [data-tab]')];
+function showTab(name){
+  if(!document.getElementById('tab-' + name)) name = tabBtns[0].dataset.tab;
+  const owner = name === 'reviews' ? 'games' : name;            // Reviews lives under the Games tab
+  tabBtns.forEach(b => {
+    const on = b.dataset.tab === owner;
+    b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+  });
+  document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== 'tab-' + name);
+  activeTab = name; setTrack();
+  document.body.dataset.page = name;
+  updatePhotoLayout();
+}
+
+/* Games dropdown */
+const gBtn = document.getElementById('gamesbtn'), gMenu = document.getElementById('gmenu');
+function openMenu(focusFirst){
+  const r = gBtn.getBoundingClientRect();
+  gMenu.hidden = false; gBtn.setAttribute('aria-expanded', 'true');
+  gMenu.style.top = (r.bottom + 6) + 'px';
+  gMenu.style.left = Math.max(8, Math.min(r.left, innerWidth - gMenu.offsetWidth - 8)) + 'px';
+  if(focusFirst) gMenu.querySelector('a').focus();
+}
+function closeMenu(refocus){
+  gMenu.hidden = true; gBtn.setAttribute('aria-expanded', 'false');
+  if(refocus) gBtn.focus();
+}
+gMenu.onkeydown = e => {
+  const items = [...gMenu.querySelectorAll('a')], k = items.indexOf(document.activeElement);
+  if(e.key === 'Escape') closeMenu(true);
+  else if(e.key === 'ArrowDown'){ e.preventDefault(); items[(k + 1) % items.length].focus(); }
+  else if(e.key === 'ArrowUp'){ e.preventDefault(); items[(k - 1 + items.length) % items.length].focus(); }
+};
+gMenu.addEventListener('click', e => { if(e.target.closest('a')) closeMenu(false); });
+gMenu.addEventListener('focusout', e => { if(!gMenu.contains(e.relatedTarget) && e.relatedTarget !== gBtn) closeMenu(false); });
+document.addEventListener('click', e => { if(!gMenu.hidden && !gMenu.contains(e.target) && !gBtn.contains(e.target)) closeMenu(false); });
+addEventListener('resize', () => closeMenu(false));
+document.getElementById('tabs').addEventListener('scroll', () => closeMenu(false));
+
+tabBtns.forEach((b, i) => {
+  const move = d => { const n = tabBtns[(i + d + tabBtns.length) % tabBtns.length]; n.focus(); if(n !== gBtn) location.hash = n.dataset.tab; };
+  if(b === gBtn){
+    b.onclick = () => gMenu.hidden ? openMenu(false) : closeMenu(false);
+    b.onkeydown = e => {
+      if(e.key === 'ArrowDown'){ e.preventDefault(); openMenu(true); }
+      else if(e.key === 'Escape') closeMenu(true);
+      else if(e.key === 'ArrowRight') move(1);
+      else if(e.key === 'ArrowLeft') move(-1);
+    };
+    return;
+  }
+  b.onclick = () => { location.hash = b.dataset.tab; };           // plain #name, so tabs can be linked to
+  b.onkeydown = e => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if(d) move(d);
+  };
+});
+addEventListener('hashchange', () => { closeMenu(false); showTab(location.hash.slice(1)); });
+showTab(location.hash.slice(1));
+
+/* ---------- GAMES ---------- */
+const pill = document.getElementById('nowpill');
+function el(tag, cls, text){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(text != null) e.textContent = text;
+  return e;
+}
+function gameCard(g, showHours){
+  const c = el('div', 'game');
+  const img = el('img'); img.src = g.cover; img.alt = ''; img.loading = 'lazy'; img.width = 460; img.height = 215;
+  img.onerror = () => img.replaceWith(el('div', 'nocover', (g.name || '?').trim().charAt(0).toUpperCase()));   // if the picture still fails
+  c.append(img, el('strong', null, g.name));
+  if(showHours){
+    if(g.hours) c.append(el('small', null, g.hours + ' hrs in the last 2 weeks'));
+    else if(g.last){
+      const d = new Date(g.last * 1000), sameYear = d.getFullYear() === new Date().getFullYear();
+      c.append(el('small', null, 'Last played ' + d.toLocaleDateString(undefined, sameYear ? {month:'short', day:'numeric'} : {month:'short', day:'numeric', year:'numeric'})));
+    }
+  }
+  return c;
+}
+async function loadGames(){
+  const status = document.getElementById('gstatus');
+  const now = document.getElementById('gnow'), grid = document.getElementById('grecent');
+  try {
+    const r = await fetch('/api/now-playing');
+    if(!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    now.replaceChildren(); grid.replaceChildren();
+
+    if(d.isLive && d.now){
+      const live = el('div', 'live'); live.append(el('span', 'dot'), el('span', null, 'Now playing on ' + d.now.platform));
+      now.append(live, gameCard(d.now, false));
+      document.getElementById('pilltxt').textContent = 'Playing ' + d.now.name;
+      pill.hidden = false;
+    } else {
+      pill.hidden = true;
+    }
+    d.recent.forEach(g => grid.append(gameCard(g, true)));
+    status.textContent = (d.isLive || d.recent.length) ? '' : 'Nothing to show right now.';
+  } catch(e) {
+    pill.hidden = true;
+    status.textContent = 'Couldn’t load games right now.';
+  }
+}
+loadGames();
+setInterval(loadGames, 180000);   // refresh every 3 minutes
+
+/* ---------- GAME REVIEWS: write your own here ---------- */
+// name is only used as the picture's description. cover is optional (any image address); text is your paragraph.
+const REVIEWS = [
+  { name: 'Clair Obscur: Expedition 33', cover: 'https://cdn.akamai.steamstatic.com/steam/apps/1903340/header.jpg',
+    text: 'Placeholder review. Replace this paragraph with what you actually thought of the game: the story, the combat, the music, and what stuck with you after you put it down.' },
+  { name: 'FINAL FANTASY VII REMAKE INTERGRADE', cover: 'https://cdn.akamai.steamstatic.com/steam/apps/1462040/header.jpg',
+    text: 'Placeholder review. Replace this paragraph with your own thoughts on the game. A few sentences is plenty, and it can be as long or as short as you like.' }
+];
+function reviewCard(r){
+  const c = el('article', 'review');
+  const initial = r.name.trim().charAt(0).toUpperCase();
+  if(r.cover){
+    const img = el('img'); img.src = r.cover; img.alt = r.name; img.loading = 'lazy'; img.width = 460; img.height = 215;
+    img.onerror = () => img.replaceWith(el('div', 'nocover', initial));
+    c.append(img);
+  } else c.append(el('div', 'nocover', initial));
+  c.append(el('p', null, r.text));
+  return c;
+}
+document.getElementById('reviews').append(...REVIEWS.map(reviewCard));
+
+// Browsers block autoplay, so music starts after the first click
+const enterBtn = document.getElementById('enter');
+enterBtn.onclick = () => {
+  try { sessionStorage.setItem('entered', '1'); } catch(e) {}     // remember this visit, until the tab is closed
+  started = true; audio.volume = .5; audio.play().catch(()=>{});
+  enterBtn.remove();
+};
+
+// Try to (re)start the music. If the browser blocks it, retry on the first tap, click or key press.
+function resumeMusic(){
+  const go = () => audio.play().then(() => {
+    removeEventListener('pointerdown', go); removeEventListener('keydown', go);
+  }).catch(()=>{});
+  go();
+  addEventListener('pointerdown', go); addEventListener('keydown', go);
+}
+
+// Coming back from another page (like Reviews): skip the "Come on in" screen
+let returning = false;
+try { returning = sessionStorage.getItem('entered') === '1'; } catch(e) {}
+if(returning){ enterBtn.remove(); started = true; audio.volume = .5; resumeMusic(); }
+
+// The browser's Back button can bring this page back as it was, with the music paused
+addEventListener('pageshow', e => { if(e.persisted && started) resumeMusic(); });
+</script>
+</body>
+</html>
