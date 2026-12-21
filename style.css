@@ -66,9 +66,31 @@ a.card:hover,a.card:focus-visible{outline:3px solid var(--accent);outline-offset
 .review{display:grid;grid-template-columns:minmax(120px,220px) 1fr;gap:1rem;align-items:start;padding:1rem 0;border-top:1px solid var(--ink)}
 .review:last-child{border-bottom:1px solid var(--ink)}
 .review img{width:100%;height:auto;display:block}
-.review p{margin:0}
+.review p{margin:0;white-space:pre-line}
 @media (max-width:520px){.review{grid-template-columns:1fr}}
 /* ---------- PHOTO WALL ---------- */
+/* ---------- CONTACT LOGOS ---------- */
+.social{display:flex;gap:1rem;margin:1rem 0;flex-wrap:wrap}
+.social a{display:grid;place-items:center;width:3.5rem;height:3.5rem;color:var(--ink);background:var(--card);border:2px solid var(--ink);text-decoration:none}
+.social svg{width:1.7rem;height:1.7rem}
+.social a:hover,.social a:focus-visible{color:var(--accent);border-color:var(--accent);outline:none}
+.social a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.caption{margin:.5rem 0}
+:root[data-theme="obscur"] .social a{border:1px solid rgba(212,72,43,.6)}
+:root[data-theme="frost"] .social a{border:1px solid rgba(255,255,255,.35);border-radius:16px;backdrop-filter:blur(6px)}
+/* ---------- THEME PICKER ---------- */
+.themes{display:flex;flex-direction:column;gap:.9rem;margin:1.25rem 0}
+.themerow{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.themebtn{display:flex;flex-direction:row;align-items:center;gap:1rem;flex:none;width:19rem;padding:.6rem;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--ink);cursor:pointer}
+.themebtn .sw{position:relative;display:block;flex:none;width:6rem;height:4rem;background:var(--c1);border:1px solid rgba(128,128,128,.5)}
+.themebtn .sw::after{content:"";position:absolute;right:.5rem;bottom:.5rem;width:1.3rem;height:1.3rem;border-radius:50%;background:var(--c2)}
+.themebtn[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
+.themerow .cap{margin:0;flex:1 1 12rem;font-size:1rem;line-height:1.45;opacity:.85}
+.themebtn .nm{font-family:var(--display);font-style:var(--dstyle);font-weight:var(--dweight);font-size:1.35rem}
+.themebtn[aria-pressed="true"] .nm::after{content:" \2713"}
+.themebtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+:root[data-theme="obscur"] .themebtn{border:1px solid rgba(212,72,43,.6)}
+:root[data-theme="frost"] .themebtn{border:1px solid rgba(255,255,255,.35);border-radius:16px}
 /* ---------- PHOTO BOARD ---------- */
 #board{position:fixed;inset:0;z-index:2;overflow:auto;overscroll-behavior:contain}
 #canvas{position:relative;width:max(200vw,1600px);height:max(200vh,1200px)}
@@ -90,7 +112,7 @@ a.card:hover,a.card:focus-visible{outline:3px solid var(--accent);outline-offset
 .slide img{max-width:100%;max-height:calc(100% - 2.5rem);object-fit:contain;border:6px solid var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .slide figcaption{font-size:.95rem;text-align:center;opacity:.9}
 body.photos .quote{display:none}
-body[data-page="photos"] h1,body[data-page="games"] h1,body[data-page="reviews"] h1{display:none}
+body[data-page="photos"] h1,body[data-page="games"] h1,body[data-page="reviews"] h1,body[data-page="contact"] h1,body[data-page="theme"] h1{display:none}
 @media (prefers-reduced-motion:reduce){.pic{transition:none}}
 #lightbox{position:fixed;inset:0;z-index:20;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.5rem;
   padding:1rem;background:rgba(0,0,0,.9);color:#fff}
@@ -144,11 +166,6 @@ body[data-page="photos"] h1,body[data-page="games"] h1,body[data-page="reviews"]
 :root[data-theme="obscur"] #nowpill{border:1px solid rgba(212,72,43,.6)}
 :root[data-theme="frost"] #nowpill{border:1px solid rgba(255,255,255,.35);border-radius:14px}
 /* ---------- CONTROLS ---------- */
-#bar{position:fixed;z-index:5;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));display:flex;gap:.4rem;flex-wrap:wrap;
-  justify-content:flex-end;background:var(--bg2);color:var(--ink);padding:.5rem;border:2px solid var(--ink);max-width:calc(100% - 2rem)}
-#bar button{font:inherit;font-size:.9rem;color:var(--ink);background:transparent;border:1px solid var(--ink);padding:.3rem .7rem;cursor:pointer}
-#bar button[aria-pressed="true"]{background:var(--ink);color:var(--bg2)}
-#bar button:focus-visible{outline:3px solid var(--accent)}
 #enter{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:var(--bg);cursor:pointer;border:0;width:100%;color:var(--ink);font:inherit}
 #enter span{font-family:var(--display);font-style:var(--dstyle);font-weight:var(--dweight);font-size:clamp(2rem,8vw,4rem)}
 #enter small{display:block;text-align:center;opacity:.7}

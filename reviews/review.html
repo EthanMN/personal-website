@@ -12,14 +12,13 @@
   .game{display:grid;grid-template-columns:260px 1fr;gap:1.25rem;align-items:start;padding:1.25rem 0;border-top:1px solid #ece2d2}
   .game:last-of-type{border-bottom:1px solid #ece2d2}
   .game img{width:100%;height:auto;display:block}
-  .game p{margin:0}
+  .game p{margin:0;white-space:pre-line}
   @media (max-width:600px){.game{grid-template-columns:1fr}}
 
+  /* mute button, top left */
   #clickhere{position:fixed;left:1rem;bottom:1rem;z-index:5;font:inherit;font-size:.9rem;color:#ece2d2;background:#100908;border:1px solid rgba(212,72,43,.6);padding:.4rem 1rem;cursor:pointer}
   #clickhere:hover{background:#1c110f}
   #clickhere:focus-visible{outline:3px solid #d4482b;outline-offset:2px}
-
-  /* mute button, top left */
   #mute{position:fixed;top:1rem;left:1rem;width:2.75rem;height:2.75rem;display:grid;place-items:center;padding:0;border-radius:50%;
     cursor:pointer;color:#ece2d2;background:#100908;border:1px solid rgba(212,72,43,.6)}
   #mute[hidden]{display:none}
@@ -38,7 +37,9 @@
     <path class="off" d="M16 9l6 6M22 9l-6 6"/>
   </svg>
 </button>
+
 <button id="clickhere" type="button">click here</button>
+
 <!-- The music. No "controls", so there is no player on the page. Change the file name to your song. -->
 <audio id="music" loop preload="auto" src="../audio/Fantastica_FFXV.mp3"></audio>
 
@@ -51,12 +52,14 @@
 
   <div class="game">
     <img src="https://cdn.akamai.steamstatic.com/steam/apps/1903340/header.jpg" alt="Clair Obscur: Expedition 33">
-    <p>Placeholder review. Replace this paragraph with what you actually thought of the game: the story, the combat, the music, and what stuck with you after you put it down.</p>
+    <p>Expedition 33 is a true gem in my opinion. I loved the characters, story, and art design. The story is amazing and resonated with me emotionally, even after beating the main campaign. The combat is turn-based but incorporates real-time dodge and parry mechanics, which I really enjoyed. The different areas of the game are incredibly aesthetically pleasing, and the soundtrack is perfect. This game is truly deserving of Game of the Year, and I recommend anyone with even a slight interest in RPGs to check it out.</p>
   </div>
 
   <div class="game">
-    <img src="https://cdn.akamai.steamstatic.com/steam/apps/1462040/header.jpg" alt="FINAL FANTASY VII REMAKE INTERGRADE">
-    <p>Placeholder review. Replace this paragraph with your own thoughts on the game. A few sentences is plenty, and it can be as long or as short as you like.</p>
+    <img src="https://cdn.akamai.steamstatic.com/steam/apps/1687950/header.jpg" alt="Persona 5 Royal">
+    <p>Persona 5 Royal is one of my favorite games of all time. It's a 100+ hour experience that builds upon the original game with a new third semester, additional hangouts, and plenty of quality-of-life improvements. Even after countless playthroughs, I still find myself enjoying the story, art, music, and characters.
+
+While the beginning of the game may feel a bit slow and hand-holdy, the experience quickly picks up after the first few hours. For someone going in completely blind, the plot develops at a great pace, and the twists are fantastic. An absolute recommendation and a breathtaking experience from start to finish.</p>
   </div>
 </main>
 
@@ -79,8 +82,6 @@
   // The button starts the music, then goes away
   clickHere.onclick = () => { start(); clickHere.remove(); };
   start();
-  // If the browser let the music start by itself, there is nothing to click, so remove the button
-  //audio.addEventListener('playing', () => clickHere.remove(), { once: true });
   addEventListener('pointerdown', start);
   addEventListener('keydown', start);
 
@@ -89,6 +90,12 @@
     btn.setAttribute('aria-pressed', audio.muted);
     btn.setAttribute('aria-label', audio.muted ? 'Unmute music' : 'Mute music');
   };
+
+  // Safety net for looping: if the browser lets the song end instead of looping, start it again
+  audio.addEventListener('ended', () => {
+    audio.currentTime = 0;
+    audio.play().catch(() => { audio.load(); audio.play().catch(() => {}); });
+  });
 
   // If the song file can't be found, hide the button instead of leaving one that does nothing
   audio.addEventListener('error', () => { btn.hidden = true; });

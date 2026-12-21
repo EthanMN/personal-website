@@ -1,8 +1,8 @@
 .DS_Store
 .dev.vars
-
-.dev.vars
+dev.vars.txt
 .wrangler
 node_modules
 audio/
+photos/
 dist/
