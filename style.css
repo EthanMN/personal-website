@@ -29,7 +29,8 @@ h2{font-family:var(--display);font-style:var(--dstyle);font-weight:var(--dweight
 p{max-width:62ch}
 .card{background:var(--card);border:2px solid var(--ink);padding:1rem 1.25rem;margin:.75rem 0;display:block;color:inherit;text-decoration:none}
 :root[data-theme="obscur"] .card{border:1px solid rgba(212,72,43,.6)}
-:root[data-theme="obscur"] body{font-size:1.25rem}
+:root[data-theme="obscur"] body{font-size:1.4rem}
+:root[data-theme="obscur"] #tab-about p{max-width:41rem;margin:1.1rem 0}
 :root[data-theme="obscur"] h2::before{content:"« ";color:var(--accent)}
 :root[data-theme="obscur"] h2::after{content:" »";color:var(--accent)}
 :root[data-theme="frost"] .card{border:1px solid rgba(255,255,255,.35);border-radius:16px;backdrop-filter:blur(6px)}

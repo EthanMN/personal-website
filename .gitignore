@@ -6,3 +6,4 @@ node_modules
 audio/
 photos/
 dist/
+deploy.sh
